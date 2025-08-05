@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>GroundwaterRecharge</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-sidebar-v2/css/leaflet-sidebar.min.css" />
+    <style>
+        #map {
+            height: 80vh;
+        }
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f2f2f2;
+            padding: 10px;
+        }
+        #contact-panel {
+            padding: 10px;
+            background-color: #f9f9f9;
+        }
+        .header-logo {
+            height: 50px;
+        }
+        .export-button, .layer-select {
+            background: white;
+            padding: 5px;
+            margin: 5px;
+        }
+       .legend-box {
+    position: absolute;
+    bottom: 50px;
+    right: 10px;
+    background: white;
+    padding: 10px;
+    border: 1px solid gray;
+    font-size: 14px;
+    z-index: 1000;
+}
+.legend-box h4 {
+    margin-top: 0;
+}
+.legend-box div {
+    margin-bottom: 4px;
+}
+.legend-box span {
+    display: inline-block;
+    width: 20px;
+    height: 10px;
+    margin-right: 5px;
+}
+
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div>
+            <img src="https://pbs.twimg.com/profile_images/1172993927/11_400x400.JPG" alt="Bharati Vidyapeeth Logo" class="header-logo">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTubpAI32RvasVdQj2WfljKddGxjOyofTQt_qYdf0LRylgzSyVrJ0hyS_NADEnarBByo54&usqp=CAU" alt="BVIEER Logo" class="header-logo">
+        </div>
+        <h1>GroundwaterRecharge</h1>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Add these inside <body> just above the contact panel -->
+<div id="legend-landuse" class="legend-box" style="display:none">
+    <h4>Land Use Legend</h4>
+    <div><span style="background:red;"></span> Settlement</div>
+    <div><span style="background:rgb(208, 215, 11);"></span> Agriculture</div>
+    <div><span style="background:rgb(14, 149, 228);"></span> Waterbody</div>
+    <div><span style="background:rgb(209, 142, 8);"></span> Barren Land</div>
+</div>
+
+<div id="legend-geology" class="legend-box" style="display:none">
+    <h4>Geology Legend</h4>
+    <div><span style="background:rgba(102, 255, 0, 0.331);"></span> Deccan Trap</div>
+</div>
+
+<div id="legend-lithology" class="legend-box" style="display:none">
+    <h4>Lithology Legend</h4>
+    <div><span style="background:rgba(255, 111, 0, 0.69);"></span> Basalt</div>
+    <div><span style="background:green;"></span> Alluvium</div>
+    <div><span style="background:blue;"></span> Waterbody</div>
+</div>
+
+<div id="legend-geomorphology" class="legend-box" style="display:none">
+    <h4>Geomorphology Legend</h4>
+    <div><span style="background:rgba(232, 229, 227, 0.69);"></span> Low Disecreted Upper Plateau</div>
+    <div><span style="background:rgb(213, 114, 42);"></span> Moderately Dissected Structural Upper Plateau</div>
+    <div><span style="background:rgb(229, 232, 18);"></span> Pediment Pediplain Complex</div>
+    <div><span style="background:rgb(83, 83, 232);"></span> Pond</div>
+    <div><span style="background:rgb(5, 199, 233);"></span> River</div>
+    <div><span style="background:rgb(119, 222, 238);"></span> Lake</div>
+    <div><span style="background:rgb(87, 128, 203);"></span> Dam and Reservoir</div>
+</div>
+
+<div id="legend-drainage" class="legend-box" style="display:none">
+    <h4>Drainage Legend</h4>
+    <div><span style="background:rgba(107, 189, 222, 0.69);"></span> 0 - 1 km</div>
+    <div><span style="background:rgb(103, 184, 228);"></span> 1 - 2 km</div>
+    <div><span style="background:rgb(30, 176, 239);"></span> 2 - 3 km</div>
+    <div><span style="background:rgb(5, 132, 200);"></span> 3 - 4 km</div>
+    <div><span style="background:rgb(4, 107, 198);"></span> 4 - 5 km</div>
+</div>
+
+<div id="legend-rainfall" class="legend-box" style="display:none">
+    <h4>Rainfall Legend</h4>
+    <div><span style="background:rgba(107, 189, 222, 0.69);"></span> 0 - 60 mm</div>
+    <div><span style="background:rgb(103, 184, 228);"></span> 60 - 120 mm</div>
+    <div><span style="background:rgb(30, 176, 239);"></span> 120 - 180 mm</div>
+    <div><span style="background:rgb(5, 132, 200);"></span> 180 - 240 mm</div>
+    <div><span style="background:rgb(4, 107, 198);"></span> 240 - 300 mm</div>
+</div>
+
+<div id="legend-runoff" class="legend-box" style="display:none">
+    <h4>Runoff Legend</h4>
+    <div><span style="background:rgba(107, 189, 222, 0.69);"></span> 0.294 - 0.295 m³/s</div>
+    <div><span style="background:rgb(103, 184, 228);"></span> 0.295 - 2.01 m³/s</div>
+    <div><span style="background:rgb(30, 176, 239);"></span> 2.011 - 2.558 m³/s</div>
+    <div><span style="background:rgb(5, 132, 200);"></span> 2.559 - 2.764 m³/s</div>
+</div>
+
+<div id="legend-slope" class="legend-box" style="display:none">
+    <h4>Slope Legend</h4>
+    <div><span style="background:rgba(228, 182, 114, 0.69);"></span> 0 - 5°</div>
+    <div><span style="background:rgba(244, 187, 95, 0.942);"></span> 5 - 10°</div>
+    <div><span style="background:rgb(231, 169, 27);"></span> 10 - 15°</div>
+    <div><span style="background:rgb(200, 128, 5);"></span> 15 - 20°</div>
+    <div><span style="background:rgb(144, 97, 4);"></span> 20 - 25°</div>
+</div>
+
+<div id="legend-soil" class="legend-box" style="display:none">
+    <h4>Soil Legend</h4>
+    <div><span style="background:rgba(210, 98, 11, 0.69);"></span> Clayey</div>
+    <div><span style="background:rgb(80, 226, 80);"></span> Loamy</div>
+</div>
+
+<div id="legend-recharge" class="legend-box" style="display:none">
+    <h4>Recharge Zones Legend</h4>
+    <div><span style="background:rgba(120, 110, 226, 0.69);"></span> Very Low</div>
+    <div><span style="background:rgba(103, 67, 235, 0.942);"></span> Low</div>
+    <div><span style="background:rgb(37, 40, 186);"></span> Moderate</div>
+    <div><span style="background:rgb(58, 14, 233);"></span> High</div>
+    <div><span style="background:rgb(18, 8, 125);"></span> Very High</div>
+</div>
+
+
+    <div id="contact-panel">
+        <p>Name: Mr. Pratik Chinchkar</p>
+        <p>Contact no: 7507648776</p>
+        <p>Email: pratikchinchkar5061@gmail.com</p>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <script src="https://unpkg.com/leaflet-sidebar-v2/js/leaflet-sidebar.min.js"></script>
+    <script>
+        var map = L.map('map').setView([19.7515, 75.7139], 7);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        L.control.scale().addTo(map);
+
+        var indianStatesLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:census_2011_state_jk',
+            format: 'image/png',
+            transparent: true
+        }).addTo(map);
+
+        var indiaDistrictsLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:india_districts',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var geologyLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:geology',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var geomorphologyLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:geomorphology',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var lithologyLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:lithology',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var rainfallLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:rainfall',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var runoffEstimationLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:runoff_estimation',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var drainageLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:drainage_density',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var landUseLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:land_use',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var slopeLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:slope',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var soilLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:soildata',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var rechargeZonesLayer = L.tileLayer.wms('http://192.168.139.247:8080/geoserver/thesis/wms?', {
+            layers: 'thesis:recharge_zones',
+            format: 'image/png',
+            transparent: true
+        });
+
+        var baseMaps = {
+            "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
+        };
+
+        var overlayMaps = {
+            "Indian States": indianStatesLayer,
+            "Indian Districts": indiaDistrictsLayer,
+            "Geology": geologyLayer,
+            "Geomorphology": geomorphologyLayer,
+            "Lithology": lithologyLayer,
+            "Rainfall": rainfallLayer,
+            "Runoff Estimation": runoffEstimationLayer,
+            "Drainage Density": drainageLayer,
+            "Land Use": landUseLayer,
+            "Slope": slopeLayer,
+            "Soil": soilLayer,
+            "Recharge Zones": rechargeZonesLayer
+        };
+
+        L.control.layers(baseMaps, overlayMaps).addTo(map);
+        L.Control.geocoder().addTo(map);
+
+        // Export control
+        function exportLayer(layer) {
+            var layerName;
+            switch (layer) {
+                case 'Geology': layerName = 'geology'; break;
+                case 'Geomorphology': layerName = 'geomorphology'; break;
+                case 'Lithology': layerName = 'lithology'; break;
+                case 'Rainfall': layerName = 'rainfall'; break;
+                case 'Runoff Estimation': layerName = 'runoff_estimation'; break;
+                case 'Drainage Density': layerName = 'drainage_density'; break;
+                case 'Land Use': layerName = 'land_use'; break;
+                case 'Slope': layerName = 'slope'; break;
+                case 'Soil': layerName = 'soildata'; break;
+                case 'Recharge Zones': layerName = 'recharge_zones'; break;
+                default: return;
+            }
+            var link = document.createElement('a');
+            link.href = `http://192.168.139.247:8080/geoserver/thesis/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=thesis:${layerName}&outputFormat=shape-zip`;
+            link.download = `${layerName}.zip`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        var exportControl = L.control({ position: 'bottomleft' });
+        exportControl.onAdd = function(map) {
+            var div = L.DomUtil.create('div', 'export-button');
+            var select = L.DomUtil.create('select', 'layer-select', div);
+            select.innerHTML = `
+                <option value="Geology">Geology</option>
+                <option value="Geomorphology">Geomorphology</option>
+                <option value="Lithology">Lithology</option>
+                <option value="Rainfall">Rainfall</option>
+                <option value="Runoff Estimation">Runoff Estimation</option>
+                <option value="Drainage Density">Drainage Density</option>
+                <option value="Land Use">Land Use</option>
+                <option value="Slope">Slope</option>
+                <option value="Soil">Soil</option>
+                <option value="Recharge Zones">Recharge Zones</option>
+            `;
+            var button = L.DomUtil.create('button', '', div);
+            button.innerHTML = 'Export';
+            L.DomEvent.on(button, 'click', function() {
+                var selectedLayer = select.value;
+                exportLayer(selectedLayer);
+            });
+            return div;
+        };
+        exportControl.addTo(map);
+
+        // Legend toggle logic
+        const legendMap = {
+    "Land Use": "legend-landuse",
+    "Geology": "legend-geology",
+    "Lithology": "legend-lithology",
+    "Geomorphology": "legend-geomorphology",
+    "Drainage Density": "legend-drainage",
+    "Rainfall": "legend-rainfall",
+    "Runoff Estimation": "legend-runoff",
+    "Slope": "legend-slope",
+    "Soil": "legend-soil",
+    "Recharge Zones": "legend-recharge"
+};
+
+map.on('overlayadd', function(e) {
+    let id = legendMap[e.name];
+    if (id) {
+        document.getElementById(id).style.display = 'block';
+    }
+});
+
+map.on('overlayremove', function(e) {
+    let id = legendMap[e.name];
+    if (id) {
+        document.getElementById(id).style.display = 'none';
+    }
+});
+
+    </script>
+</body>
+</html>
